@@ -27,7 +27,21 @@ Copy the latest version dir and bump the first `ARG <X>_VERSION=` line:
 cp -r vault/2.1.0 vault/2.1.1 && sed -i '' '1s/2.1.0/2.1.1/' vault/2.1.1/Dockerfile
 ```
 
-Then check the other pinned ARGs. `GO_VERSION` and `NODE_VERSION` follow upstream's requirements (OpenBao bumps `GO_VERSION` almost every release). `GO_DISCOVER_VERSION` (a `go-netaddrs-vX.Y.Z` tag of the fork) differs across versions, so new versions should use the newest tag in use, not necessarily the one in the copied file. Branches and PRs follow the pattern `<target>/<version>` (e.g. `vault/2.1.0`), one version per PR.
+Then check the other pinned ARGs. `GO_VERSION` and `NODE_VERSION` follow upstream's requirements (OpenBao bumps `GO_VERSION` almost every release). `GO_DISCOVER_VERSION` (a `go-netaddrs-vX.Y.Z` tag of the fork) differs across versions, so new versions should use the newest `go-netaddrs-v*` branch on the fork (see the next section), not necessarily the one in the copied file. Branches and PRs follow the pattern `<target>/<version>` (e.g. `vault/2.1.0`), one version per PR.
+
+## Keeping the go-discover fork current
+
+The fork's `go-netaddrs-v<X.Y.Z>` branches are generated from [`socheatsok78-lab/go-discover-patches`](https://github.com/socheatsok78-lab/go-discover-patches): each branch is the upstream `hashicorp/go-discover` tag plus one `Add go-netaddrs provider` commit that applies `discover.go.patch` and updates `go.mod`/`go.sum`. **When working on this repo, check whether the fork needs updating first:**
+
+```sh
+gh api repos/hashicorp/go-discover/tags --jq '.[].name' | head -5                                   # upstream releases
+gh api repos/socheatsok78-lab/go-discover/branches --paginate --jq '.[].name' | grep go-netaddrs-v  # fork branches
+gh api repos/socheatsok78-lab/go-discover-patches/commits --jq '.[0:5][] | .commit.committer.date+" "+(.commit.message|split("\n")[0])'
+```
+
+- An upstream tag with no matching `go-netaddrs-v*` branch means the fork is behind. Create the branch from `go-discover-patches` (its README has the steps, or run `/sync-upstream` in that repo), and don't pin it here until it exists.
+- A patches-repo commit newer than a fork branch's head commit may mean the branches need regenerating. Read the diff before deciding, because some commits only touch docs or fix the patch file itself.
+- Once a new branch exists, new version dirs should use it for `GO_DISCOVER_VERSION`. Leave existing version dirs alone unless asked.
 
 ## Local commands
 
